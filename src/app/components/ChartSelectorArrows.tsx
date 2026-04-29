@@ -1,0 +1,55 @@
+import { useBirthChart } from "@/contexts/BirthChartContext";
+import { useChartMenu } from "@/contexts/ChartMenuContext";
+import React from "react";
+
+interface ChartSelectorProps {
+  children: React.ReactNode;
+  className?: string;
+}
+
+export default function ChartSelectorArrows(props: ChartSelectorProps) {
+  const { children, className } = props;
+  const {
+    isFirstChart,
+    isLastChart,
+    nextChartMenu,
+    previousChartMenu,
+  } = useChartMenu();
+
+  const { updateIsCombinedWithBirthChart, updateIsCombinedWithReturnChart } =
+    useBirthChart();
+
+  const previous = () => {
+    updateIsCombinedWithBirthChart(false);
+    updateIsCombinedWithReturnChart(false);
+    previousChartMenu();
+  };
+
+  const next = () => {
+    updateIsCombinedWithBirthChart(false);
+    updateIsCombinedWithReturnChart(false);
+    nextChartMenu();
+  };
+
+  return (
+    <div className={"flex flex-row items-center justify-between " + className}>
+      <button
+        disabled={isFirstChart()}
+        onClick={previous}
+        className="w-[2rem] h-[2rem] hover:outline-2 text-xl active:bg-gray-200 disabled:opacity-50 rounded-md mr-2"
+        title="Menu anterior"
+      >
+        ◀
+      </button>
+      {children}
+      <button
+        disabled={isLastChart()}
+        onClick={next}
+        className="w-[2rem] h-[2rem] hover:outline-2 text-xl active:bg-gray-200 disabled:opacity-50 rounded-md ml-2"
+        title="Próximo menu"
+      >
+        ▶
+      </button>
+    </div>
+  );
+}

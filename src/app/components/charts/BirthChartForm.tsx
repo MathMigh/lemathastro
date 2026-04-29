@@ -1,0 +1,382 @@
+import {
+  convertDegMinToDecimal,
+  getHourAndMinute,
+  monthsNames,
+} from "@/app/utils/chartUtils";
+import {
+  BirthChartProfile,
+  BirthDate,
+} from "@/interfaces/BirthChartInterfaces";
+import React, { useEffect, useRef, useState } from "react";
+import PresavedChartsDropdown from "./PresavedChartsDropdown";
+import CitySearch from "../CitySearch";
+import { useProfiles } from "@/contexts/ProfilesContext";
+import { useBirthChart } from "@/contexts/BirthChartContext";
+import Image from "next/image";
+
+interface BirthChartFormProps {
+  currentBirthDate?: BirthDate;
+  onSubmit?: (birthDate: BirthChartProfile | undefined) => void;
+}
+
+export default function BirthChartForm(props: BirthChartFormProps) {
+  const { onSubmit } = props;
+
+  const { profiles, createProfile, updateProfile, deleteProfile } =
+    useProfiles();
+  const [name, setName] = useState("");
+  const [day, setDay] = useState<number | null>(null);
+  const [month, setMonth] = useState(1);
+  const [year, setYear] = useState<number | null>(null);
+  const [hour, setHour] = useState<number | null>(null);
+  const [minutes, setMinutes] = useState<number | null>(null);
+  const [profile, setProfile] = useState<BirthChartProfile | undefined>();
+  const [menu, setMenu] = useState(0);
+  const form = useRef<HTMLFormElement>(null);
+  const [editProfile, setEditProfile] = useState(false);
+  const [showDeleteProfileMenu, setShowDeleteProfileMenu] = useState(false);
+  const { currentCity, selectCity } = useBirthChart();
+
+  useEffect(() => {
+    if (
+      day &&
+      month &&
+      year &&
+      name.length > 0 &&
+      hour !== null &&
+      minutes !== null && currentCity
+    ) {
+      setProfile({
+        id: editProfile ? profile?.id : undefined,
+        name,
+        birthDate: {
+          day,
+          month,
+          year,
+          time: convertDegMinToDecimal(hour, minutes).toString(),
+          coordinates: currentCity!,
+        },
+      });
+    }
+  }, [name, day, month, year, hour, minutes, currentCity]);
+
+  useEffect(() => {
+    if (profiles.length === 0) {
+      setMenu(1);
+    } else {
+      setProfile(profiles[0]);
+    }
+  }, [profiles]);
+
+  function updateProfileForEditing() {
+    if (!profile) return;
+
+    setName(profile.name!);
+
+    if (profile.birthDate) {
+      setDay(profile.birthDate.day);
+      setMonth(profile.birthDate.month);
+      setYear(profile.birthDate.year);
+
+      const [hourToEdit, minutesToEdit] = getHourAndMinute(
+        Number.parseFloat(profile.birthDate.time)
+      ).split(":");
+
+      setHour(Number.parseInt(hourToEdit));
+      setMinutes(Number.parseInt(minutesToEdit));
+      selectCity(profile.birthDate.coordinates);
+    }
+  }
+
+  function submitForm() {
+    if (!profile) {
+      alert("Não foi possível gerar o mapa.");
+      return;
+    }
+
+    if ((menu === 1 || editProfile) && !currentCity) {
+      alert("Selecione uma cidade da lista antes de gerar o mapa.");
+      return;
+    }
+
+    if (menu === 0) {
+      // Presaved options
+      if (!editProfile) {
+        onSubmit?.(profile);
+      } else if (profile.id && updateProfile(profile.id, profile)) {
+        onSubmit?.(profile);
+      }
+    } // create chart
+    else if (form.current && form.current.checkValidity()) {
+      if (createProfile(profile)) onSubmit?.(profile);
+      else alert("Não foi possível gerar o mapa.");
+    } else {
+      form.current?.reportValidity();
+    }
+  }
+
+  return (
+    <form
+      ref={form}
+      className="w-full flex flex-col justify-between gap-2"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submitForm();
+      }}
+    >
+      {!editProfile && !showDeleteProfileMenu && (
+        <div className="w-full flex flex-row gap-2 text-sm text-stone-200/85">
+          <label htmlFor="load" className="w-1/2 gap-2 flex flex-row items-center">
+            <input
+              type="radio"
+              id="load"
+              name="group"
+              value={0}
+              defaultChecked={profiles.length > 0}
+              disabled={profiles.length === 0}
+              onChange={() => setMenu(0)}
+            />
+            Carregar mapa
+          </label>
+
+          <label
+            htmlFor="create"
+            className="w-1/2 gap-2 flex flex-row items-center justify-end"
+          >
+            <input
+              type="radio"
+              id="create"
+              name="group"
+              value={1}
+              defaultChecked={profiles.length === 0}
+              onChange={() => setMenu(1)}
+            />
+            Gerar novo mapa
+          </label>
+        </div>
+      )}
+
+      {menu === 0 && !editProfile && !showDeleteProfileMenu && (
+        <PresavedChartsDropdown
+          selectedProfileId={profile?.id}
+          onChange={(newProfile) => {
+            if (newProfile) {
+              setProfile(newProfile);
+            }
+          }}
+        />
+      )}
+
+      {((menu === 1 && !editProfile) || (menu === 0 && editProfile)) && (
+        <>
+          {editProfile && (
+            <h1 className="w-full text-center font-bold">Editar Perfil</h1>
+          )}
+          <input
+            required
+            placeholder="Nome"
+            className="w-full"
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+            }}
+          />
+          <div className="w-full flex flex-row justify-between gap-1">
+            <input
+              required
+              className="w-1/3"
+              placeholder="Dia"
+              type="number"
+              value={day ?? ""}
+              onChange={(e) => {
+                const parsed = Number.parseInt(e.target.value);
+                if (Number.isNaN(parsed)) {
+                  setDay(null);
+                  return;
+                }
+
+                let val = parsed;
+                if (val < 0) val = 1;
+                if (val > 31) val = 31;
+                setDay(val);
+              }}
+            />
+            <select
+              required
+              className="w-1/2"
+              value={month}
+              onChange={(e) => setMonth(Number.parseInt(e.target.value))}
+            >
+              {monthsNames.map((month, index) => (
+                <option key={index} value={index + 1}>
+                  {month}
+                </option>
+              ))}
+            </select>
+            <input
+              required
+              type="number"
+              className="w-20"
+              value={year ?? ""}
+              placeholder="Ano"
+              onChange={(e) => {
+                const parsed = Number.parseInt(e.target.value);
+                if (Number.isNaN(parsed)) {
+                  setYear(null);
+                  return;
+                }
+
+                let val = parsed;
+                if (val < 0) val = 0;
+                if (val > 2999) val = 2999;
+                setYear(val);
+              }}
+            />
+          </div>
+          <div className="w-full flex flex-row items-center gap-1">
+            <input
+              required
+              type="number"
+              className="w-16"
+              placeholder="16"
+              value={hour ?? ""}
+              onChange={(e) => {
+                const parsed = Number.parseInt(e.target.value);
+                if (Number.isNaN(parsed)) {
+                  setHour(null);
+                  return;
+                }
+
+                let val = parsed;
+                if (val < 0) val = 0;
+                if (val > 23) val = 23;
+                setHour(val);
+              }}
+            />
+            :
+            <input
+              required
+              type="number"
+              className="w-16"
+              placeholder="30"
+              value={minutes ?? ""}
+              onChange={(e) => {
+                const parsed = Number.parseInt(e.target.value);
+                if (Number.isNaN(parsed)) {
+                  setMinutes(null);
+                  return;
+                }
+
+                let val = parsed;
+                if (val < 0) val = 0;
+                if (val > 59) val = 59;
+                setMinutes(val);
+              }}
+            />
+          </div>
+          <CitySearch
+            initialCoordinates={
+              menu === 0 ? profile?.birthDate?.coordinates : undefined
+            }
+            onSelect={selectCity}
+          />
+        </>
+      )}
+
+      {menu === 0 && !editProfile && !showDeleteProfileMenu && (
+        <div className="w-full flex flex-row items-center justify-center gap-2">
+          <button
+            onClick={(e) => {
+              e.preventDefault();
+              updateProfileForEditing();
+              setEditProfile(true);
+            }}
+            className="w-full bg-green-700 text-white px-4 py-2 rounded hover:bg-green-800 flex flex-row items-center justify-center gap-2"
+          >
+            Editar
+            <Image alt="edit" src="/edit.png" width={16} height={16} />
+          </button>
+
+          <button
+            onClick={(e) => {
+              e.preventDefault();
+              console.log(profile);
+              if (profile) {
+                setShowDeleteProfileMenu(true);
+              }
+            }}
+            className="w-full bg-red-700 text-white px-4 py-2 rounded hover:bg-red-800 flex flex-row items-center justify-center gap-2"
+          >
+            Deletar
+            <Image alt="delete" src="/trash-white.png" width={17} height={17} />
+          </button>
+        </div>
+      )}
+
+      {!showDeleteProfileMenu && !editProfile && (
+        <button
+          onClick={(e) => {
+            e.preventDefault();
+            // console.log("sending profile", profile);
+
+            submitForm();
+          }}
+          className="default-btn"
+        >
+          <span>Gerar Mapa Natal</span>
+        </button>
+      )}
+
+      {menu === 0 && !showDeleteProfileMenu && editProfile && (
+        <button
+          onClick={(e) => {
+            e.preventDefault();
+            submitForm();
+            setEditProfile(false);
+          }}
+          className="bg-green-700 w-full text-white px-4 py-2 rounded hover:bg-green-800"
+        >
+          Salvar edições e gerar Mapa Natal
+        </button>
+      )}
+
+      {menu === 0 && showDeleteProfileMenu && profile && (
+        <>
+          <h1>
+            Tem certeza que deseja deletar o perfil de{" "}
+            <strong>{profile.name}</strong>?
+          </h1>
+          <div className="w-full flex flex-row items-center justify-between gap-2">
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                setShowDeleteProfileMenu(false);
+              }}
+              className="bg-green-700 w-full text-white px-4 py-2 rounded hover:bg-green-800"
+            >
+              Não
+            </button>
+
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                if (profile?.id && deleteProfile(profile.id)) {
+                  setProfile(undefined);
+                  selectCity({ latitude: 0, longitude: 0 });
+                  alert("Perfil deletado com sucesso.");
+                  if (profiles.length === 0) {
+                    setMenu(1);
+                  }
+                  setShowDeleteProfileMenu(false);
+                }
+              }}
+              className="bg-red-700 w-full text-white px-4 py-2 rounded hover:bg-red-700"
+            >
+              Sim
+            </button>
+          </div>
+        </>
+      )}
+    </form>
+  );
+}

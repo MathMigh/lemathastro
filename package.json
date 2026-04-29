@@ -1,0 +1,45 @@
+{
+  "name": "lemathastro",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "cross-env HOST=0.0.0.0 PORT=3000 next dev",
+    "build": "next build",
+    "start": "next start",
+    "verify:jyotish": "node ./scripts/verify-jyotish-regression.mjs",
+    "lint": "eslint src --ext .js,.ts,.jsx,.tsx",
+    "tw:build": "tailwindcss -i ./src/app/globals.css -o ./public/styles/tailwind.css --minify",
+    "tw:watch": "tailwindcss -i ./src/app/globals.css -o ./public/styles/tailwind.css --watch"
+  },
+  "dependencies": {
+    "@swisseph/browser": "^1.1.1",
+    "@tailwindcss/postcss": "^4.1.14",
+    "@ziweijs/core": "^0.3.0",
+    "d3": "^7.9.0",
+    "iztro": "^2.5.8",
+    "lunar-typescript": "^1.8.6",
+    "moment": "^2.30.1",
+    "moment-timezone": "^0.6.0",
+    "next": "^16.1.1",
+    "qimen-mingfa": "^1.0.28",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "react-icons": "^5.5.0",
+    "uuid": "^12.0.0"
+  },
+  "devDependencies": {
+    "@eslint/eslintrc": "^3",
+    "@types/d3": "^7.4.3",
+    "@types/moment": "^2.13.0",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "autoprefixer": "^10.4.21",
+    "cross-env": "^10.1.0",
+    "eslint": "^9",
+    "eslint-config-next": "15.3.4",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^4.1.13",
+    "typescript": "^5"
+  }
+}

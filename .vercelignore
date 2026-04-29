@@ -1,0 +1,8 @@
+remotion-turtle/
+codex-deploy-aspects/
+.tmp-chrome-openclaw*/
+test-results/
+bazi-dev*.log
+gateway-dev*.log
+*.zip
+*.patch
